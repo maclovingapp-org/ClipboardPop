@@ -1,0 +1,14 @@
+#include "Base.xcconfig"
+
+// Development builds are a separate app identity with separate history, settings and keychain
+// item, so building and testing never touches the installed app's live data.
+CP_BUNDLE_ID = com.macloving.clipboardpop.debug
+CP_DATA_FOLDER = com.macloving.clipboardpop.debug
+CP_DISPLAY_NAME = ClipboardPop Dev
+
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
+GCC_PREPROCESSOR_DEFINITIONS = DEBUG=1
+ONLY_ACTIVE_ARCH = YES
+DEBUG_INFORMATION_FORMAT = dwarf
+ENABLE_TESTABILITY = YES

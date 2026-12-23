@@ -1,0 +1,27 @@
+build/
+Config/Signing.xcconfig
+.DS_Store
+*.xcuserstate
+xcuserdata/
+Packages/ClipboardPopCore/.build/
+Packages/ClipboardPopCore/.swiftpm/
+
+# Build output, local and secret files
+DerivedData/
+.build/
+.swiftpm/
+dist/
+.helper-cache/
+.build-staging/
+.build-tmp/
+node_modules/
+*.dmg
+*.pkg
+.env
+.env.*
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+*.provisionprofile
+graphify-out/

@@ -1,0 +1,14 @@
+#include "Base.xcconfig"
+
+SWIFT_OPTIMIZATION_LEVEL = -O
+SWIFT_COMPILATION_MODE = wholemodule
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+ONLY_ACTIVE_ARCH = NO
+ENABLE_TESTABILITY = NO
+
+// Zero-warning policy for releases.
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+
+// No debugger-attach entitlement in shipped builds (Xcode injects get-task-allow for ad-hoc signing otherwise).
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO

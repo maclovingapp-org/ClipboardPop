@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Intentionally empty: hardened runtime with no exceptions and no extra entitlements. The app isn't
+  sandboxed, so Sparkle's update checks to macloving.app need no network entitlement; ClipboardPop needs
+  no camera, microphone, contacts, automation, or file-system entitlements.
+-->
+<dict/>
+</plist>

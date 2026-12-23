@@ -1,0 +1,80 @@
+# XcodeGen definition — the source of truth for ClipboardPop.xcodeproj.
+# Regenerate with: xcodegen generate
+name: ClipboardPop
+options:
+  bundleIdPrefix: com.macloving
+  deploymentTarget:
+    macOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+  defaultConfig: Release
+configs:
+  Debug: debug
+  Release: release
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  ClipboardPopCore:
+    path: Packages/ClipboardPopCore
+  MaclovingKit:
+    url: https://github.com/maclovingapp-org/macloving-kit
+    from: 1.0.0
+targets:
+  ClipboardPop:
+    type: application
+    platform: macOS
+    sources:
+      - path: ClipboardPop
+        excludes:
+          - "Resources/AppIcon.icon"
+          - "Resources/AppIcon.icon/**"
+      - path: ClipboardPop/Resources/AppIcon.icon
+        type: file
+        buildPhase: resources
+    dependencies:
+      - package: ClipboardPopCore
+      - package: MaclovingKit
+        product: MaclovingKit
+      - sdk: Carbon.framework
+      - sdk: ServiceManagement.framework
+    postBuildScripts:
+      - name: Thin Sparkle to Apple silicon
+        basedOnDependencyAnalysis: false
+        script: |
+          # ClipboardPop is Apple silicon only, but Sparkle's Swift package ships a Universal framework.
+          # Remove the Intel slices and re-sign, innermost code first, keeping each part's entitlements.
+          set -euo pipefail
+          FW="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework"
+          [ -d "$FW" ] || exit 0
+          V="$FW/Versions/B"
+          parts=("$V/XPCServices/Installer.xpc" "$V/XPCServices/Downloader.xpc" "$V/Autoupdate" "$V/Updater.app" "$FW")
+          for f in $(find "$V" -type f -perm +111); do
+            if lipo -archs "$f" 2>/dev/null | grep -q x86_64; then lipo -remove x86_64 "$f" -output "$f"; fi
+          done
+          for p in "${parts[@]}"; do
+            [ -e "$p" ] || continue
+            codesign --force --options runtime ${OTHER_CODE_SIGN_FLAGS:-} --preserve-metadata=entitlements,requirements,flags \
+              --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$p"
+          done
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
+schemes:
+  ClipboardPop:
+    build:
+      targets:
+        ClipboardPop: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: ClipboardPopCore/ClipboardPopCoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
