@@ -1,4 +1,4 @@
 // The version for local builds. Releases are built by the shared Macloving release script, which
 // sets MARKETING_VERSION from the release tag and CURRENT_PROJECT_VERSION from macloving.app.
-MARKETING_VERSION = 1.0.1
+MARKETING_VERSION = 1.0.2
 CURRENT_PROJECT_VERSION = 1

@@ -311,7 +311,7 @@
 			mainGroup = B16D5B23BAEE109361190C9F;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				AC4EF35F100026488A9C6A88 /* XCRemoteSwiftPackageReference "MaclovingKit" */,
+				D9AABC58C102783F1A03F2DB /* XCRemoteSwiftPackageReference "MaclovingKit" */,
 				729241F6529201F7803AE7D1 /* XCLocalSwiftPackageReference "Packages/ClipboardPopCore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -553,7 +553,7 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		AC4EF35F100026488A9C6A88 /* XCRemoteSwiftPackageReference "MaclovingKit" */ = {
+		D9AABC58C102783F1A03F2DB /* XCRemoteSwiftPackageReference "MaclovingKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/maclovingapp-org/macloving-kit";
 			requirement = {
@@ -566,7 +566,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		912A378555D62D124EAE18BC /* MaclovingKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AC4EF35F100026488A9C6A88 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
+			package = D9AABC58C102783F1A03F2DB /* XCRemoteSwiftPackageReference "MaclovingKit" */;
 			productName = MaclovingKit;
 		};
 		D90C99DFA158B2CEDC256F45 /* ClipboardPopCore */ = {

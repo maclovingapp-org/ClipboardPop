@@ -249,6 +249,12 @@ final class CaptureCoordinator {
                     continue
                 }
                 guard status == .capturing else { continue }
+                // A privacy marker written just after the text (same change count) still counts.
+                if pasteboard.changeCount == snapshot.changeCount,
+                   let reason = PasteboardSnapshotReader.privacySkip(on: pasteboard, policy: policy) {
+                    noteSkip(reason)
+                    continue
+                }
                 switch await history.insert(clip) {
                 case .storageFull: noteSkip(.storageFull)
                 case .saved, .refreshed: if lastSkip != nil { lastSkip = nil }

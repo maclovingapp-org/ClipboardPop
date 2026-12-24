@@ -8,7 +8,7 @@ public enum TextAnalysis {
 
     /// A display preview that keeps line breaks but drops leading blank lines and normalises tabs.
     public static func preview(of text: String) -> String {
-        let head = text.prefix(previewCharacterLimit * 2)
+        let head = bounded(text, characters: previewCharacterLimit * 2)
         var lines: [Substring] = []
         for line in head.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             if lines.isEmpty && line.allSatisfy(\.isWhitespace) { continue }
@@ -19,6 +19,14 @@ public enum TextAnalysis {
         while joined.last?.isWhitespace == true { joined.removeLast() }
         if joined.count > previewCharacterLimit { joined = String(joined.prefix(previewCharacterLimit)) }
         return joined
+    }
+
+    /// The first `characters` characters, also capped by size: one visible character can carry any
+    /// number of combining marks, and this text is kept in memory for every row.
+    static func bounded(_ text: String, characters: Int) -> String {
+        let head = text.prefix(characters)
+        let scalars = head.unicodeScalars.prefix(characters * 4)
+        return scalars.endIndex == head.endIndex ? String(head) : String(String.UnicodeScalarView(scalars))
     }
 
     /// Whether text is a single web link (no surrounding prose).
@@ -73,23 +81,79 @@ public enum TextAnalysis {
     }
 
     /// Minimal, inert HTML-to-text used only when a copy has HTML but no plain text.
-    /// It never resolves resources or runs anything; it just drops markup.
+    /// It never resolves resources or runs anything; it just drops markup. One forward pass: any
+    /// web page can put HTML on the clipboard, so the work must stay proportional to its size.
     public static func plainText(fromHTML data: Data) -> String? {
-        guard var html = String(data: data.prefix(1_000_000), encoding: .utf8) ?? String(data: data.prefix(1_000_000), encoding: .isoLatin1) else {
-            return nil
+        let head = data.prefix(1_000_000)
+        guard let html = String(data: head.count < data.count ? trimmingPartialCharacter(head) : head, encoding: .utf8)
+            ?? String(data: head, encoding: .isoLatin1) else { return nil }
+        let bytes = Array(html.utf8)
+        // ASCII-lowercased copy for matching tag names; other bytes are unchanged.
+        let lower = bytes.map { (65...90).contains($0) ? $0 + 32 : $0 }
+        var out: [UInt8] = []
+        out.reserveCapacity(bytes.count)
+        /// Closing text known not to occur again, so a missing one is searched for only once.
+        var missing: Set<String> = []
+
+        func matches(_ text: String, at index: Int) -> Bool {
+            let end = index + text.utf8.count
+            return end <= lower.count && lower[index..<end].elementsEqual(text.utf8)
         }
-        for tag in ["script", "style", "head"] {
-            while let open = html.range(of: "<\(tag)", options: .caseInsensitive),
-                  let close = html.range(of: "</\(tag)>", options: .caseInsensitive, range: open.upperBound..<html.endIndex) {
-                html.removeSubrange(open.lowerBound..<close.upperBound)
+        func find(_ text: String, from start: Int) -> Int? {
+            guard !missing.contains(text), start < lower.count else { return nil }
+            let needle = Array(text.utf8)
+            let found = lower.withUnsafeBytes { buffer -> Int? in
+                guard let base = buffer.baseAddress,
+                      let hit = memmem(base + start, buffer.count - start, needle, needle.count) else { return nil }
+                return UnsafeRawPointer(hit) - base
             }
+            if found == nil { missing.insert(text) }
+            return found
         }
-        html = html.replacingOccurrences(of: "<br[^>]*>", with: "\n", options: [.regularExpression, .caseInsensitive])
-        html = html.replacingOccurrences(of: "</(p|div|li|tr|h[1-6])>", with: "\n", options: [.regularExpression, .caseInsensitive])
-        html = html.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-        let entities = ["&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'"]
-        for (entity, value) in entities { html = html.replacingOccurrences(of: entity, with: value) }
-        let text = html.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var i = 0
+        scan: while i < bytes.count {
+            if bytes[i] == UInt8(ascii: "<") {
+                for tag in ["script", "style", "head"] where matches("<" + tag, at: i) {
+                    let after = i + 1 + tag.utf8.count
+                    // "<header>" is not "<head>".
+                    if after < lower.count, (97...122).contains(lower[after]) { continue }
+                    if let close = find("</\(tag)>", from: after) {
+                        i = close + tag.utf8.count + 3
+                        continue scan
+                    }
+                }
+                if i + 1 < bytes.count, bytes[i + 1] != UInt8(ascii: ">"), let end = find(">", from: i + 1) {
+                    if matches("<br", at: i) || blockEnds.contains(where: { matches($0, at: i) }) { out.append(UInt8(ascii: "\n")) }
+                    i = end + 1
+                    continue
+                }
+            } else if bytes[i] == UInt8(ascii: "&"), let (entity, value) = entities.first(where: { matches($0.0, at: i) }) {
+                out.append(value)
+                i += entity.utf8.count
+                continue
+            }
+            out.append(bytes[i])
+            i += 1
+        }
+        let text = String(decoding: out, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
+    }
+
+    private static let blockEnds = ["</p>", "</div>", "</li>", "</tr>", "</h1>", "</h2>", "</h3>", "</h4>", "</h5>", "</h6>"]
+    private static let entities: [(String, UInt8)] = [
+        ("&nbsp;", UInt8(ascii: " ")), ("&amp;", UInt8(ascii: "&")), ("&lt;", UInt8(ascii: "<")), ("&gt;", UInt8(ascii: ">")),
+        ("&quot;", UInt8(ascii: "\"")), ("&#39;", UInt8(ascii: "'")), ("&apos;", UInt8(ascii: "'")),
+    ]
+
+    /// Drops a UTF-8 character cut in half by a size limit.
+    private static func trimmingPartialCharacter(_ data: Data) -> Data {
+        var end = data.endIndex
+        var continuation = 0
+        while end > data.startIndex, continuation < 3, data[end - 1] & 0xC0 == 0x80 { end -= 1; continuation += 1 }
+        guard end > data.startIndex else { return data }
+        let lead = data[end - 1]
+        let needed = lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC0 ? 1 : 0
+        return continuation < needed ? data[data.startIndex..<(end - 1)] : data
     }
 }

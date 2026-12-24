@@ -3,6 +3,13 @@
 Each release adds its version and notes at the top. Entries below 1.0.0 (macloving.app) are the earlier
 local builds, kept for reference.
 
+## 1.0.2 — 2026-12-24
+
+- Passwords copied from password managers are no longer saved when their "confidential" marker arrives a moment late.
+- Copying a very large or badly made web page no longer stalls ClipboardPop.
+- Previews and search use less memory with very long text.
+- The About window has a new look.
+
 ## 1.0.1 — 2026-11-04
 
 - Now built for Apple silicon Macs.

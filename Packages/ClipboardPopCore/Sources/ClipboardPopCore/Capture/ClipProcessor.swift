@@ -72,7 +72,7 @@ public enum ClipProcessor {
         let kind: ClipKind = link != nil ? .link : (hasRich ? .richText : .text)
         let title = link.flatMap(TextAnalysis.displayHost(of:))
         let sourceName = snapshot.source.displayName ?? ""
-        let search = [String(text.prefix(TextAnalysis.searchCharacterLimit)), title ?? "", sourceName]
+        let search = [TextAnalysis.bounded(text, characters: TextAnalysis.searchCharacterLimit), title ?? "", sourceName]
             .filter { !$0.isEmpty }.joined(separator: "\n")
 
         let metadata = ClipMetadata(

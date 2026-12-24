@@ -263,9 +263,11 @@ final class PanelViewModel {
             "a": #selector(NSText.selectAll(_:)), "z": Selector(("undo:")),
         ]
         if flags == .command, let action = editActions[key] {
+            let before = NSPasteboard.general.changeCount
             let handled = NSApp.sendAction(action, to: nil, from: nil)
-            // Copy/cut of search text is ClipboardPop's own write, not something to save.
-            if key == "c" || key == "x" { model.capture.noteSelfWrite(changeCount: NSPasteboard.general.changeCount) }
+            // Copy/cut of search text is ClipboardPop's own write, not something to save. With nothing
+            // selected there is no write, and the current change may be another app's unsaved copy.
+            if key == "c" || key == "x", NSPasteboard.general.changeCount != before { model.capture.noteSelfWrite(changeCount: NSPasteboard.general.changeCount) }
             return handled
         }
         // ⌘1–⌘9 and ⌘[ ⌘] by physical key, so they work on AZERTY and other layouts too.
